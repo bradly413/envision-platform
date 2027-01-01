@@ -4341,9 +4341,12 @@ export default function PortalEditorV2Page() {
 
   const selectedClientRecord = clients.find((client) => String(client.id) === String(selectedClient));
   const selectedPortalRecord = portals.find((portal) => String(portal.id) === String(selectedPortal));
-  const normalizedPreview = extractedJSON
-    ? normalizeBuilderPayload(outputMode, extractedJSON, {plan, client: selectedClientRecord, styleMode})
-    : null;
+  const normalizedPreview = useMemo(
+    () => (extractedJSON
+      ? normalizeBuilderPayload(outputMode, extractedJSON, {plan, client: selectedClientRecord, styleMode})
+      : null),
+    [extractedJSON, outputMode, plan, selectedClientRecord, styleMode],
+  );
   const resolvedActiveView = 'preview';
   const previewBoundaryKey = JSON.stringify({
     outputMode,
@@ -4409,11 +4412,14 @@ export default function PortalEditorV2Page() {
   ], [matchedTemplateItems, matchedLibraryItems]);
 
   useEffect(() => {
-    setQualityWarnings(
-      outputMode === 'portal' && normalizedPreview
-        ? validatePortalOutput(normalizedPreview)
-        : []
-    );
+    const nextWarnings = outputMode === 'portal' && normalizedPreview
+      ? validatePortalOutput(normalizedPreview)
+      : [];
+    setQualityWarnings((current) => (
+      current.length === nextWarnings.length && current.every((warning, index) => warning === nextWarnings[index])
+        ? current
+        : nextWarnings
+    ));
   }, [outputMode, normalizedPreview]);
 
   useEffect(() => {
